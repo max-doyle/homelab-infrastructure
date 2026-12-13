@@ -58,17 +58,17 @@ The compute tier runs on Proxmox VE (Debian base), utilizing a kernel-level 802.
 
 ---
 
-## 3. Active Workloads & Services
+## 3. Active Workloads & Security Services
 
 * **Network Orchestration (`CT 100` — `magi-system.nerv.geofront`)**: Unprivileged Debian 12 LXC container on `VLAN 10` (`10.0.10.24`) running the UniFi Network Application (MongoDB 7.0 + OpenJDK 17) for switch and AP profile management.
-
 * **Split-Horizon Recursive DNS (`CT 101` — `pi-hole.nerv.geofront`)**: Unprivileged Debian 12 LXC container on `VLAN 50` (`10.0.50.10`) pairing Pi-hole v6 sinkholing with a local Unbound recursive resolver (`127.0.0.1#5335`) enforcing DNSSEC root validation and authoritative local resolution for `*.nerv.geofront`.
-
-* **Reverse Proxy & Internal PKI (`CT 102` — `nginx.nerv.geofront`)**: Unprivileged Debian 12 LXC container on `VLAN 50` (`10.0.50.11`) running Nginx Proxy Manager behind a custom Internal Root Certificate Authority and SAN-compliant `*.nerv.geofront` wildcard TLS certificate.
-
-* Identity & Remote Access (Roadmap):
-    * Centralized Identity Provider (IdP) via Authentik enforcing WebAuthn/FIDO2 MFA at the reverse-proxy chokepoint.
-    * Peer-to-peer WireGuard / Headscale jumpbox with zero exposed WAN listening ports.
+* **Reverse Proxy & Internal PKI (`CT 102` — `nginx.nerv.geofront`)**: Unprivileged Debian 12 LXC container on `VLAN 50` (`10.0.50.11`) running Nginx Proxy Manager behind a custom **Internal Root Certificate Authority** and SAN-compliant `*.nerv.geofront` wildcard TLS certificate.
+* **Headless Ingestion Engine (`CT 103` — `nerv-ingest-core`)**: Unprivileged Debian 12 LXC container on `VLAN 50` (`10.0.50.13`) backed by `containertruck` flash with an NFSv4 bind-mount to `GOGUL` (`/volume1/downloads`), offloading sustained multi-threaded downloads from client workstations.
+* **Media Streaming & Hardware Transcoding (`CT 104` — `tokyo3-jellyfin`)**: Unprivileged Debian 12 LXC container on `VLAN 50` (`10.0.50.14`, proxied via `https://jellyfin.nerv.geofront`) mounting read-only media libraries over NFSv4 from `GOGUL` (`/volume1/media`) with Intel Quick Sync / VAAPI hardware acceleration (`/dev/dri/renderD128`) passed through from `unit-01`.
+* **Dedicated Game Server (`CT 108` — `cooperative-necesse`)**: Unprivileged Debian 12 LXC container on `VLAN 50` (`10.0.50.18`) running a systemd-managed *Necesse* dedicated server (`UDP 14159`, external DDNS via `geofront-necesse.duckdns.org`) on `containertruck` flash storage.
+* **Identity & Remote Access (Roadmap)**:
+  * Centralized Identity Provider (IdP) via Authentik (`CT 106`) backed by PostgreSQL + Redis (`CT 105`), enforcing WebAuthn/FIDO2 MFA at the reverse-proxy chokepoint.
+  * Unified infrastructure telemetry dashboard (`CT 107`) and peer-to-peer WireGuard / Headscale remote access.
 ---
 
 ## 4. Key Engineering Implementations
