@@ -131,5 +131,16 @@
 | **20** | `10.0.20.0/24` | **TRUSTED** | `10.0.20.1` | **Stateful Inspection** | Unrestricted WAN egress (`! RFC1918_Nets`). DNS (`UDP/TCP 53`) to `10.0.50.10`; unified TLS admin ingress (`TCP 443`) to `10.0.50.11`. |
 | **30** | `10.0.30.0/24` | **MEDIA_STORAGE** | `10.0.30.1` | **Deny All** | Isolated storage fabric (`GOGUL` `.2`, `TentacleShop` `.3`). Intra-VLAN L2 switching at line rate; cross-VLAN access restricted to `unit-01` iSCSI (`TCP 3260`) and `CT 102` proxy (`443`/`5001`). |
 | **40** | `10.0.40.0/24` | **GUEST** | `10.0.40.1` | **Quarantined** | Hosts bridged `AmpliFi HD` Wi-Fi + 4 rear LAN ports. DNS (`53`) permitted to `10.0.50.10` (Chief Stakeholder static IP `10.0.40.20` exempted via `Unfiltered_Marketing` group); strict `! RFC1918_Nets` block on all internal subnets. |
-| **50** | `10.0.50.0/24` | **SERVICES** | `10.0.50.1` | **Controlled** | Hosts `CT 101` DNS (`.10`), `CT 102` NPM Reverse Proxy (`.11`), and `CT 103` ingestion. Direct WAN ingress blocked; outbound stateful pinholes only. |
+| **50** | `10.0.50.0/24` | **SERVICES** | `10.0.50.1` | **Controlled** | Hosts `CT 101` DNS (`.10`), `CT 102` NPM Reverse Proxy (`.11`), `CT 103` ingestion (`.13`), `CT 104` Jellyfin media server (`.14`), and `CT 108` *Necesse* server (`.18`). Direct WAN ingress blocked except explicit NAT port forward (`UDP 14159` $\to$ `10.0.50.18`); outbound stateful pinholes only. |
 | **66** | `10.0.66.0/24` | **DMZ_LAB** | `10.0.66.1` | **Hostile Sandbox** | Isolated lab/pentest zone. Zero lateral traversal permitted into internal RFC 1918 networks. |
+
+### Active LXC Workload Allocation (`unit-01`)
+
+| CT ID | Hostname | VLAN / IPv4 | Storage Tier | Role & Ingress / Storage Plumbing |
+| :--- | :--- | :--- | :--- | :--- |
+| **CT 100** | `magi-system` | `VLAN 10` (`10.0.10.24`) | `local-lvm` (8 GB) | UniFi Network Application (`8443` via `CT 102` proxy + device inform `8080`) |
+| **CT 101** | `nerv-dns-core` | `VLAN 50` (`10.0.50.10`) | `containertruck` (4 GB) | Pi-hole v6 + Unbound DNSSEC recursive resolver (`UDP/TCP 53`) |
+| **CT 102** | `nerv-proxy-core` | `VLAN 50` (`10.0.50.11`) | `containertruck` (6 GB) | Nginx Proxy Manager + Internal Root CA wildcard TLS ingress (`TCP 443`) |
+| **CT 103** | `nerv-ingest-core` | `VLAN 50` (`10.0.50.13`) | `containertruck` (8 GB) | Headless JDownloader 2; `/downloads` bind-mounted from `GOGUL` NFSv4 |
+| **CT 104** | `tokyo3-jellyfin` | `VLAN 50` (`10.0.50.14`) | `containertruck` (20 GB) | Jellyfin Media Server (`8096` via `CT 102`); `/media` read-only NFSv4 + `/dev/dri/renderD128` VAAPI |
+| **CT 108** | `cooperative-necesse` | `VLAN 50` (`10.0.50.18`) | `containertruck` (16 GB) | *Necesse* Dedicated Server (`UDP 14159` NAT + DuckDNS dynamic DNS) |
