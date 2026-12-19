@@ -40,6 +40,27 @@ To eliminate broad subnet rules and reduce workstation exposure to management an
                  (unit-01, unit-02, iLO, UniFi, pfSense)                                           (GOGUL DSM, TentacleShop)
 ```
 
+### Authenticated Request Flow (SSO Forward Auth Pipeline)
+
+Protected `*.nerv.geofront` services pass through an internal `auth_request` subrequest between `CT 102` (Nginx Proxy Manager), `CT 106` (Authentik Embedded Outpost), and `CT 105` (PostgreSQL 15 UTF8 / Redis) without leaving `VLAN 50` (`vmbr0`):
+
+```mermaid
+flowchart TD
+    B["Browser: HGC<br/>(10.0.20.10 | VLAN 20)"] --> FW["HASEGAWA Gateway<br/>(pfSense Stateful Rules)"]
+
+    FW -->|"1. UDP/53 (Uncached only)"| DNS["CT 101: Pi-hole<br/>(10.0.50.10)<br/>Returns 10.0.50.11"]
+    FW -->|"2. TCP/443 (HTTPS)"| NPM["CT 102: Nginx Proxy Manager<br/>(10.0.50.11)<br/>TLS + Admin_Only ACL"]
+
+    subgraph VLAN50["VLAN 50 — SERVICES (Internal on vmbr0)"]
+        NPM -->|"3. auth_request subrequest"| AK["CT 106: Authentik Outpost<br/>(10.0.50.16:9000)"]
+        AK <-->|"Session Lookup"| DB["CT 105: PostgreSQL & Redis<br/>(10.0.50.15)"]
+
+        AK -->|"401 Unauthorized"| LOGIN["NPM 302 Redirect:<br/>/outpost.goauthentik.io/start<br/>(Login + Passkey / YubiKey)"]
+        LOGIN -.->|"Sets cookie & retries"| NPM
+
+        AK -->|"200 OK + Identity Headers"| APP["CT 107: CTCR<br/>(10.0.50.17:3000)"]
+    end
+
 ### Firewall Object Aliases
 
 Rules on `HASEGAWA` reference compiled IP and Port aliases rather than raw `/24` CIDR blocks or scattered single-host rules:
