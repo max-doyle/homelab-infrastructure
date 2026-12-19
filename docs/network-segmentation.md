@@ -60,6 +60,7 @@ flowchart TD
 
         AK -->|"200 OK + Identity Headers"| APP["CT 107: CTCR<br/>(10.0.50.17:3000)"]
     end
+```
 
 ### Firewall Object Aliases
 
